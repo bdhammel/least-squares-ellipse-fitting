@@ -1,21 +1,8 @@
-from unittest import mock
-
 import numpy as np
 import numpy.testing as nptest
 import pytest
 
 from ellipse import LsqEllipse
-
-
-def make_dataset(center, width, height, phi, n_points):
-    """Generate Elliptical data with noise"""
-
-    t = np.linspace(0, 1.8 * np.pi, n_points)
-
-    x = (center[0] + width * np.cos(t) * np.cos(phi) - height * np.sin(t) * np.sin(phi))
-    y = (center[1] + width * np.cos(t) * np.sin(phi) + height * np.sin(t) * np.cos(phi))
-
-    return np.c_[x, y]
 
 
 def _normalize_result(major, minor, phi):
@@ -39,8 +26,8 @@ def _normalize_result(major, minor, phi):
 @pytest.mark.parametrize('width', [.4, 10])
 @pytest.mark.parametrize('height', [.2, 3])
 @pytest.mark.parametrize('phi', [np.pi/5, np.pi/13])
-def test_ellipse_fit(center, width, height, phi):
-    X = make_dataset(
+def test_ellipse_fit(make_ellipse, center, width, height, phi):
+    X = make_ellipse(
         center=center,
         width=width,
         height=height,
@@ -59,8 +46,8 @@ def test_ellipse_fit(center, width, height, phi):
     nptest.assert_almost_equal(_phi, phi)
 
 
-def test_minimum_data_points():
-    X = make_dataset(
+def test_minimum_data_points(make_ellipse):
+    X = make_ellipse(
         center=[0, 0],
         width=1,
         height=.5,
@@ -79,8 +66,8 @@ def test_minimum_data_points():
     nptest.assert_almost_equal(_phi, np.pi/20)
 
 
-def test_less_than_minimum_data_points_raises_err():
-    X = make_dataset(
+def test_less_than_minimum_data_points_raises_err(make_ellipse):
+    X = make_ellipse(
         center=[0, 0],
         width=1,
         height=.5,
@@ -99,55 +86,62 @@ def test_cannot_get_coef_without_fitting():
 
 
 @pytest.mark.parametrize('n_points', [6, 100])
-def test_return_fit_returns_correct_ellipse(n_points):
-    X = make_dataset(
-        center=[0, 0],
-        width=1,
-        height=.5,
-        phi=0,
+def test_return_fit_returns_correct_ellipse(make_ellipse, n_points):
+    center, width, height, phi = [1, -2], 1, .5, np.pi/7
+    X = make_ellipse(
+        center=center,
+        width=width,
+        height=height,
+        phi=phi,
         n_points=n_points
     )
 
     elp = LsqEllipse().fit(X)
     t = np.linspace(0, 1.8 * np.pi, n_points)
-    center, major, minor, phi = elp.as_parameters()
-    with mock.patch.object(LsqEllipse, 'as_parameters') as as_parameters:
-        as_parameters.return_value = (center, *_normalize_result(major, minor, phi))
-        x = elp.return_fit(n_points, t=t)
+    x = elp.return_fit(t=t)
 
-    nptest.assert_array_almost_equal(x, X)
+    # Each returned point, rotated into the frame of the true ellipse, must
+    # satisfy (u/width)**2 + (v/height)**2 == 1. Unlike comparing against X
+    # point by point, this does not depend on how as_parameters labels
+    # width, height and phi.
+    dx, dy = (x - center).T
+    u = dx * np.cos(phi) + dy * np.sin(phi)
+    v = -dx * np.sin(phi) + dy * np.cos(phi)
+    assert x.shape == (n_points, 2)
+    nptest.assert_allclose((u / width)**2 + (v / height)**2, 1)
 
 
-def test_if_perfect_circle():
-    X = make_dataset(
-        center=[0, 0],
-        width=1,
+def test_noisy_ellipse_fit(make_ellipse):
+    X = make_ellipse(
+        center=[1, 1],
+        width=3,
         height=1,
-        phi=0,
-        n_points=50
+        phi=np.pi/5,
+        n_points=200,
+        noise=.01
     )
-
     elp = LsqEllipse().fit(X)
-    _center, _width, _height, _phi = elp.as_parameters()
+    _center, _major, _minor, _phi = elp.as_parameters()
 
-    nptest.assert_array_almost_equal(_center, [0, 0])
-    nptest.assert_almost_equal(_width, 1)
-    nptest.assert_almost_equal(_height, 1)
-    # nptest.assert_almost_equal(_phi, 0)
+    _width, _height, _phi = _normalize_result(_major, _minor, _phi)
+
+    nptest.assert_allclose(_center, [1, 1], atol=.01)
+    nptest.assert_allclose(_width, 3, atol=.01)
+    nptest.assert_allclose(_height, 1, atol=.01)
+    nptest.assert_allclose(_phi, np.pi/5, atol=.01)
 
 
-@pytest.mark.xfail()
-def test_if_no_ellipse_found():
-    """
-    This data causes a divide by zero error
-    TODO: add in check of this
-    """
-    X = make_dataset(
+# 5 points (the minimum) on a circle give a == c exactly. as_parameters divided
+# by (a - c) until 1eff720 (Dec 2021), which made the 5-point case return NaN and
+# was marked xfail; since then it passes, so it runs as a normal case here.
+@pytest.mark.parametrize('n_points', [5, 50])
+def test_if_perfect_circle(make_ellipse, n_points):
+    X = make_ellipse(
         center=[0, 0],
         width=1,
         height=1,
         phi=0,
-        n_points=5
+        n_points=n_points
     )
 
     elp = LsqEllipse().fit(X)

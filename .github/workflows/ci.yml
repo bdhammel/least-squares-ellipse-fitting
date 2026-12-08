@@ -49,18 +49,11 @@ jobs:
           python -m pip install --only-binary=numpy "$NUMPY_SPEC" pytest pytest-cov
           python -c "import sys, numpy; print('python', sys.version); print('numpy', numpy.__version__)"
 
+      # Test paths, --doctest-modules and xfail_strict come from [tool:pytest] in
+      # setup.cfg. tests/conftest.py xfails the LsqEllipse doctest on numpy>=2.5
+      # (home-4gs.1).
       - name: Run tests and doctests with coverage
-        run: |
-          deselect=()
-          # numpy>=2.5 makes linalg.eig always return complex (numpy gh-30411), so the
-          # LsqEllipse doctest prints complex numbers. A doctest cannot take an xfail
-          # marker without a conftest hook, so it is deselected on those cells only.
-          # Fix tracked in home-4gs.1: delete this block when it lands.
-          if python -c "import sys, numpy as np; sys.exit(np.lib.NumpyVersion(np.__version__) < '2.5.0')"; then
-            deselect=(--deselect "ellipse.py::ellipse.LsqEllipse")
-          fi
-          python -m pytest --doctest-modules ellipse.py test.py \
-            --cov=ellipse --cov-report=term-missing -v -rxXs "${deselect[@]}"
+        run: python -m pytest --cov=ellipse --cov-report=term-missing -v
 
   # One stable check name for branch protection. Add new jobs (e.g. lint) to `needs`.
   ci-success:
