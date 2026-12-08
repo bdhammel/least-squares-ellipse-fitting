@@ -1,0 +1,23 @@
+# Ruff lint + format config. Moves to [tool.ruff] in pyproject.toml once that file exists.
+
+line-length = 120
+
+# There is no requires-python yet, so target Python 3.9, the oldest version CI tests. Once
+# pyproject.toml declares requires-python, delete this line: ruff reads the floor from there.
+target-version = "py39"
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "NPY",  # numpy-specific rules
+    "RUF",  # ruff-specific rules
+    "D",    # pydocstyle
+]
+
+[lint.pydocstyle]
+convention = "numpy"
