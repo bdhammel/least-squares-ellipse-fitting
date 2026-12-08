@@ -1,14 +1,15 @@
-# Define hooks for code formations
-# Will be applied on any updated commit files if a user has installed and linked commit hook
+# Lint, format and type-check hooks. CI runs them on every file (the lint job in
+# .github/workflows/ci.yml); after `pre-commit install` they also run on each commit.
+#
+# Hooks run at the default commit stage: ruff and ty take about a second on this repo, so checking
+# every commit costs little and catches a problem before it is pushed.
 
-default_language_version:
-  python: python3.8
+# bump2version rewrites setup.cfg wholesale, trailing whitespace included, on every version bump.
+exclude: '^setup\.cfg$'
 
-exclude: 'setup.cfg'
-default_stages: [push]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.0.1
+    rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
       - id: trailing-whitespace
@@ -16,14 +17,27 @@ repos:
       - id: check-toml
       - id: check-docstring-first
 
-  - repo: https://github.com/PyCQA/isort
-    rev: 5.9.3
+  # Keep rev in step with ruff in requirements.txt.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
     hooks:
-      - id: isort
-        name: Sort imports
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
 
-  - repo: https://github.com/PyCQA/flake8
-    rev: 3.9.2
+  # The official astral-sh/ty-pre-commit hook runs `uv check`, which resolves imports only from the
+  # dependencies in pyproject.toml, and this repo has no pyproject.toml yet. So ty runs from a local
+  # hook whose environment holds numpy and pytest, the packages the checked files import.
+  # ty is pinned because its diagnostics change between releases; keep it in step with
+  # requirements.txt. Switch to the official hook once pyproject.toml lists the dependencies.
+  - repo: local
     hooks:
-      - id: flake8
-        name: PEP8
+      - id: ty
+        name: ty check
+        entry: ty check
+        language: python
+        additional_dependencies: [ty==1.3.0, numpy, pytest]
+        # ty checks the whole project set in ty.toml, since a change to one file can break another.
+        pass_filenames: false
+        types_or: [python, pyi]
+        require_serial: true

@@ -1,0 +1,16 @@
+# ty type-check config. Moves to [tool.ty] in pyproject.toml once that file exists.
+
+[environment]
+# There is no requires-python yet, so check against Python 3.9, the oldest version CI tests. Once
+# pyproject.toml declares requires-python, delete this line: ty reads the floor from there.
+python-version = "3.9"
+
+[src]
+# setup.py is left out: pyproject.toml replaces it, and setuptools is not installed where ty runs.
+include = ["ellipse.py", "tests", "example.py"]
+
+[analysis]
+# example.py plots with matplotlib, which is not a dependency of the package and is not installed in the
+# pre-commit or CI environment. Treating its imports as Any makes ty give the same result on example.py
+# whether or not matplotlib happens to be installed, so a local run matches CI.
+replace-imports-with-any = ["matplotlib.**"]

@@ -55,11 +55,36 @@ jobs:
       - name: Run tests and doctests with coverage
         run: python -m pytest --cov=ellipse --cov-report=term-missing -v
 
-  # One stable check name for branch protection. Add new jobs (e.g. lint) to `needs`.
+  # ruff (lint + format) and ty via the hooks in .pre-commit-config.yaml, so CI and a local
+  # `pre-commit run --all-files` run the same pinned tools with the same settings.
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        id: setup-python
+        with:
+          python-version: "3.13"
+
+      # Reuse the hook environments until the config or the exact Python version changes.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Install pre-commit
+        run: python -m pip install pre-commit
+
+      - name: Run pre-commit on all files
+        run: pre-commit run --all-files --show-diff-on-failure --color=always
+
+  # One stable check name for branch protection. Add new jobs to `needs`.
   ci-success:
     name: ci-success
     if: always()
-    needs: [test]
+    needs: [test, lint]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every needed job succeeded
