@@ -1,3 +1,5 @@
+"""Fit an ellipse to noisy points sampled from a known ellipse, and plot the fit."""
+
 import argparse
 
 import matplotlib.pyplot as plt
@@ -8,7 +10,7 @@ from ellipse import LsqEllipse
 
 
 def get_args():
-
+    """Parse the command-line options that set the true ellipse and the noise level."""
     parser = argparse.ArgumentParser()
     parser.add_argument('--center', nargs=2, type=float, default=(1, 1), metavar=('X', 'Y'))
     parser.add_argument('--width', default=1, type=float)
@@ -20,7 +22,7 @@ def get_args():
 
 
 def make_test_ellipse(center, width, height, phi, noise):
-    """Generate Elliptical data with noise
+    """Generate Elliptical data with noise.
 
     Parameters
     ----------
@@ -41,16 +43,16 @@ def make_test_ellipse(center, width, height, phi, noise):
         of the form [[x1, x2, ..., xi],[y1, y2, ..., yi]]
     """
     t = np.linspace(0, 2*np.pi, 1000)
-    x_noise, y_noise = np.random.randn(2, len(t))
+    x_noise, y_noise = np.random.default_rng().standard_normal((2, len(t)))
 
-    ellipse_x = center[0] + width*np.cos(t)*np.cos(phi)-height*np.sin(t)*np.sin(phi) + noise*x_noise  # noqa: E501
-    ellipse_y = center[1] + width*np.cos(t)*np.sin(phi)+height*np.sin(t)*np.cos(phi) + noise*y_noise  # noqa: E501
+    ellipse_x = center[0] + width*np.cos(t)*np.cos(phi)-height*np.sin(t)*np.sin(phi) + noise*x_noise
+    ellipse_y = center[1] + width*np.cos(t)*np.sin(phi)+height*np.sin(t)*np.cos(phi) + noise*y_noise
 
     return [ellipse_x, ellipse_y]
 
 
 def report_results(args, center, width, height, phi):
-
+    """Print the given and the fitted ellipse parameters side by side."""
     given_phi = args.phi/np.pi
     found_phi = phi/np.pi
 

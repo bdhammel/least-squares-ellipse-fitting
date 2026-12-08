@@ -1,3 +1,5 @@
+"""Least squares fitting of ellipses to 2D data."""
+
 import logging
 
 import numpy as np
@@ -9,7 +11,7 @@ __version__ = '2.2.1'
 
 
 class LsqEllipse:
-    """Lest Squares fitting of Elliptical data
+    """Least Squares fitting of Elliptical data.
 
     Attributes
     ----------
@@ -44,6 +46,7 @@ class LsqEllipse:
     >>> print(f"phi: {phi:.1f}")
     phi: 1.6
     """
+
     ALLOWED_FEATURES = 2
 
     def __init__(self):
@@ -67,7 +70,7 @@ class LsqEllipse:
             raise ValueError("Must call .fit() before using .return_fit()")
 
     def fit(self, X):
-        """Fit the data
+        """Fit the data.
 
         Parameters
         ----------
@@ -101,7 +104,7 @@ class LsqEllipse:
 
         # M*|a b c >=l|a b c >. Find eigenvalues and eigenvectors from this
         # equation [eqn. 28]
-        eigval, eigvec = np.linalg.eig(M)
+        _eigval, eigvec = np.linalg.eig(M)
 
         # Eigenvector must meet constraint 4ac - b^2 to be valid.
         cond = 4*np.multiply(eigvec[0, :], eigvec[2, :]) - np.power(eigvec[1, :], 2)
@@ -120,20 +123,22 @@ class LsqEllipse:
     @property
     def coefficients(self):
         """
-        List of the coefficients describing the fitted ellipse
+        List of the coefficients describing the fitted ellipse.
 
         Returns
         -------
         [a,b,c,d,f,g] corresponding to ax**2 + bxy + cy**2 + dx + ey + f from (*)
         """
         self._assert_ellipse_found()
-        return tuple(c for c in self.coef_.ravel())
+        # _assert_ellipse_found() raises if coef_ is None, but ty cannot narrow through that call.
+        # Annotating coef_ and narrowing it explicitly belongs to home-esf.3 (type hints).
+        return tuple(c for c in self.coef_.ravel())  # ty: ignore[missing-union-attribute]
 
     def as_parameters(self):
-        """Returns the definition of the fitted ellipse as localized parameters
+        """Return the definition of the fitted ellipse as localized parameters.
 
         Returns
-        _______
+        -------
         center : tuple
             (x0, y0)
         width : float
@@ -143,7 +148,6 @@ class LsqEllipse:
         phi : float
             The counterclockwise angle [radians] of rotation from the x-axis to the semimajor axis
         """
-
         # Eigenvectors are the coefficients of an ellipse in general form
         # the division by 2 is required to account for a slight difference in
         # the equations between (*) and (**)
@@ -164,7 +168,7 @@ class LsqEllipse:
 
         # Find the semi-axes lengths [eqn. 21 and 22] from (**)
         numerator = 2 * (a*f**2 + c*d**2 + g*b**2 - 2*b*d*f - a*c*g)
-        denominator1 = (b**2 - a*c) * ( np.sqrt((a-c)**2+4*b**2) - (c+a))  # noqa: E201
+        denominator1 = (b**2 - a*c) * ( np.sqrt((a-c)**2+4*b**2) - (c+a))
         denominator2 = (b**2 - a*c) * (-np.sqrt((a-c)**2+4*b**2) - (c+a))
         height = np.sqrt(numerator / denominator1)
         width = np.sqrt(numerator / denominator2)
@@ -189,13 +193,13 @@ class LsqEllipse:
         return center, width, height, phi
 
     def return_fit(self, n_points=None, t=None):
-        """Return the X, Y values of the predicted ellipse
+        """Return the X, Y values of the predicted ellipse.
 
         Points are returned along the parametric curve of the ellipse as evenly
         spaced points starting at t=0 to t=2pi
 
         Parameters
-        ---------
+        ----------
         n_points : int
             Number of points to return
         t : array
@@ -214,7 +218,9 @@ class LsqEllipse:
                                  "provided")
 
         if t is None:
-            t = np.linspace(0, 2*np.pi, n_points)
+            # n_points is not None here, or the check above would have raised, but ty cannot link the
+            # two checks. Typing and restructuring these arguments belongs to home-esf.3 (type hints).
+            t = np.linspace(0, 2*np.pi, n_points)  # ty: ignore[no-matching-overload]
 
         center, width, height, phi = self.as_parameters()
 
