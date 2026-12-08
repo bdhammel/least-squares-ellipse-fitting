@@ -1,3 +1,5 @@
+"""Packaging for lsq-ellipse."""
+
 import pathlib
 
 from setuptools import setup

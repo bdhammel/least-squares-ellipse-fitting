@@ -3,7 +3,7 @@ import pytest
 
 
 def _make_ellipse(center, width, height, phi, n_points, noise=0.0, seed=0):
-    """Sample points along an ellipse, optionally with Gaussian noise
+    """Sample points along an ellipse, optionally with Gaussian noise.
 
     Points run from t=0 to t=1.8*pi rather than 2*pi, so the first and last
     points never coincide; with 5 points a duplicate would leave too few
@@ -42,7 +42,7 @@ def _make_ellipse(center, width, height, phi, n_points, noise=0.0, seed=0):
 
 @pytest.fixture
 def make_ellipse():
-    """Return a function that samples (noisy) points from an ellipse"""
+    """Return a function that samples (noisy) points from an ellipse."""
     return _make_ellipse
 
 

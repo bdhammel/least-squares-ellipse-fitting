@@ -6,12 +6,11 @@ from ellipse import LsqEllipse
 
 
 def _normalize_result(major, minor, phi):
-    """Map parameters back to original orientation
+    """Map parameters back to original orientation.
 
     If phi > np.pi/2 then we are actually measuring a tall ellipse
     chaneg this to measure angle of the waist
     """
-
     if phi >= np.pi/2:
         width, height = minor, major
         phi -= np.pi/2
@@ -82,7 +81,7 @@ def test_less_than_minimum_data_points_raises_err(make_ellipse):
 def test_cannot_get_coef_without_fitting():
     elp = LsqEllipse()
     with pytest.raises(ValueError):
-        elp.coefficients
+        _ = elp.coefficients
 
 
 @pytest.mark.parametrize('n_points', [6, 100])

@@ -21,3 +21,8 @@ select = [
 
 [lint.pydocstyle]
 convention = "numpy"
+
+[lint.per-file-ignores]
+# Test modules and test functions are named for what they check, and pytest documents its own
+# hooks (pytest_collection_modifyitems), so module and function docstrings are not required there.
+"tests/**" = ["D100", "D103"]
