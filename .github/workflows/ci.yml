@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python-version }}, numpy ${{ matrix.numpy }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        # 1.21: oldest supported, the first numpy series with wheels on all three
+        #       runners (macos-latest is arm64). 2.x: newest 2.x for that Python.
+        numpy: ["1.21", "1.26", "2.x"]
+        exclude:
+          # numpy 1.21 has no wheels for Python 3.11+, numpy 1.26 none for 3.13.
+          - {numpy: "1.21", python-version: "3.11"}
+          - {numpy: "1.21", python-version: "3.12"}
+          - {numpy: "1.21", python-version: "3.13"}
+          - {numpy: "1.26", python-version: "3.13"}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install numpy ${{ matrix.numpy }} and test tools
+        env:
+          NUMPY_SPEC: ${{ matrix.numpy == '2.x' && 'numpy>=2,<3' || format('numpy=={0}.*', matrix.numpy) }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=numpy "$NUMPY_SPEC" pytest pytest-cov
+          python -c "import sys, numpy; print('python', sys.version); print('numpy', numpy.__version__)"
+
+      - name: Run tests and doctests with coverage
+        run: |
+          deselect=()
+          # numpy>=2.5 makes linalg.eig always return complex (numpy gh-30411), so the
+          # LsqEllipse doctest prints complex numbers. A doctest cannot take an xfail
+          # marker without a conftest hook, so it is deselected on those cells only.
+          # Fix tracked in home-4gs.1: delete this block when it lands.
+          if python -c "import sys, numpy as np; sys.exit(np.lib.NumpyVersion(np.__version__) < '2.5.0')"; then
+            deselect=(--deselect "ellipse.py::ellipse.LsqEllipse")
+          fi
+          python -m pytest --doctest-modules ellipse.py test.py \
+            --cov=ellipse --cov-report=term-missing -v -rxXs "${deselect[@]}"
+
+  # One stable check name for branch protection. Add new jobs (e.g. lint) to `needs`.
+  ci-success:
+    name: ci-success
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every needed job succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

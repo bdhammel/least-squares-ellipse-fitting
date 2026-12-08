@@ -1,5 +1,5 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3723294.svg)](https://doi.org/10.5281/zenodo.3723294)
-[![bdhammel](https://circleci.com/gh/bdhammel/least-squares-ellipse-fitting.svg?style=shield)](https://app.circleci.com/pipelines/github/bdhammel/least-squares-ellipse-fitting)
+[![CI](https://github.com/bdhammel/least-squares-ellipse-fitting/actions/workflows/ci.yml/badge.svg)](https://github.com/bdhammel/least-squares-ellipse-fitting/actions/workflows/ci.yml)
 
 
 # Least Squares fitting of ellipses, python routine
