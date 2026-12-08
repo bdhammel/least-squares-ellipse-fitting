@@ -7,7 +7,7 @@ import numpy.linalg as la
 
 logger = logging.getLogger(__name__)
 
-__version__ = '2.2.1'
+__version__ = "2.2.1"
 
 
 class LsqEllipse:
@@ -56,12 +56,10 @@ class LsqEllipse:
 
         n_samples, n_features = X.shape
         if not n_features == self.ALLOWED_FEATURES:
-            raise ValueError("Incorrect number of features. "
-                             f"Got {n_features} features, expected 2. ")
+            raise ValueError(f"Incorrect number of features. Got {n_features} features, expected 2. ")
 
         if n_samples < 5:
-            raise ValueError("Received too few samples"
-                             f"Got {n_samples} features, 5 or more required. ")
+            raise ValueError(f"Received too few samplesGot {n_samples} features, 5 or more required. ")
 
         return X
 
@@ -87,7 +85,7 @@ class LsqEllipse:
         x, y = X.T
 
         # Quadratic part of design matrix [eqn. 15] from (*)
-        D1 = np.vstack([x**2, x*y, y**2]).T
+        D1 = np.vstack([x**2, x * y, y**2]).T
         # Linear part of design matrix [eqn. 16] from (*)
         D2 = np.vstack([x, y, np.ones_like(x)]).T
 
@@ -97,7 +95,7 @@ class LsqEllipse:
         S3 = D2.T @ D2
 
         # Constraint matrix [eqn. 18]
-        C1 = np.array([[0., 0., 2.], [0., -1., 0.], [2., 0., 0.]])
+        C1 = np.array([[0.0, 0.0, 2.0], [0.0, -1.0, 0.0], [2.0, 0.0, 0.0]])
 
         # Reduced scatter matrix [eqn. 29]
         M = la.inv(C1) @ (S1 - S2 @ la.inv(S3) @ S2.T)
@@ -107,7 +105,7 @@ class LsqEllipse:
         _eigval, eigvec = np.linalg.eig(M)
 
         # Eigenvector must meet constraint 4ac - b^2 to be valid.
-        cond = 4*np.multiply(eigvec[0, :], eigvec[2, :]) - np.power(eigvec[1, :], 2)
+        cond = 4 * np.multiply(eigvec[0, :], eigvec[2, :]) - np.power(eigvec[1, :], 2)
         a1 = eigvec[:, np.nonzero(cond > 0)[0]]
 
         # |d f g> = -S3^(-1) * S2^(T)*|a b c> [eqn. 24]
@@ -155,21 +153,21 @@ class LsqEllipse:
         # a*x^2 + 2*b*x*y + c*y^2 + 2*d*x + 2*f*y + g = 0  (**) Eqn 15
         # We'll use (**) to follow their documentation
         a = self.coefficients[0]
-        b = self.coefficients[1] / 2.
+        b = self.coefficients[1] / 2.0
         c = self.coefficients[2]
-        d = self.coefficients[3] / 2.
-        f = self.coefficients[4] / 2.
+        d = self.coefficients[3] / 2.0
+        f = self.coefficients[4] / 2.0
         g = self.coefficients[5]
 
         # Finding center of ellipse [eqn.19 and 20] from (**)
-        x0 = (c*d - b*f) / (b**2 - a*c)
-        y0 = (a*f - b*d) / (b**2 - a*c)
+        x0 = (c * d - b * f) / (b**2 - a * c)
+        y0 = (a * f - b * d) / (b**2 - a * c)
         center = (x0, y0)
 
         # Find the semi-axes lengths [eqn. 21 and 22] from (**)
-        numerator = 2 * (a*f**2 + c*d**2 + g*b**2 - 2*b*d*f - a*c*g)
-        denominator1 = (b**2 - a*c) * ( np.sqrt((a-c)**2+4*b**2) - (c+a))
-        denominator2 = (b**2 - a*c) * (-np.sqrt((a-c)**2+4*b**2) - (c+a))
+        numerator = 2 * (a * f**2 + c * d**2 + g * b**2 - 2 * b * d * f - a * c * g)
+        denominator1 = (b**2 - a * c) * (np.sqrt((a - c) ** 2 + 4 * b**2) - (c + a))
+        denominator2 = (b**2 - a * c) * (-np.sqrt((a - c) ** 2 + 4 * b**2) - (c + a))
         height = np.sqrt(numerator / denominator1)
         width = np.sqrt(numerator / denominator2)
 
@@ -179,11 +177,11 @@ class LsqEllipse:
         if b == 0 and a > c:
             phi = 0.0
         elif b == 0 and a < c:
-            phi = np.pi/2
+            phi = np.pi / 2
         elif b != 0 and a > c:
-            phi = 0.5 * np.arctan(2*b/(a-c))
+            phi = 0.5 * np.arctan(2 * b / (a - c))
         elif b != 0 and a < c:
-            phi = 0.5 * (np.pi + np.arctan(2*b/(a-c)))
+            phi = 0.5 * (np.pi + np.arctan(2 * b / (a - c)))
         elif a == c:
             logger.warning("Ellipse is a perfect circle, the answer is degenerate")
             phi = 0.0
@@ -214,17 +212,16 @@ class LsqEllipse:
         self._assert_ellipse_found()
 
         if n_points is None and t is None:
-            raise AttributeError("A value for `n_points` or `t` must be ",
-                                 "provided")
+            raise AttributeError("A value for `n_points` or `t` must be ", "provided")
 
         if t is None:
             # n_points is not None here, or the check above would have raised, but ty cannot link the
             # two checks. Typing and restructuring these arguments belongs to home-esf.3 (type hints).
-            t = np.linspace(0, 2*np.pi, n_points)  # ty: ignore[no-matching-overload]
+            t = np.linspace(0, 2 * np.pi, n_points)  # ty: ignore[no-matching-overload]
 
         center, width, height, phi = self.as_parameters()
 
-        x = (center[0] + width * np.cos(t) * np.cos(phi) - height * np.sin(t) * np.sin(phi))
-        y = (center[1] + width * np.cos(t) * np.sin(phi) + height * np.sin(t) * np.cos(phi))
+        x = center[0] + width * np.cos(t) * np.cos(phi) - height * np.sin(t) * np.sin(phi)
+        y = center[1] + width * np.cos(t) * np.sin(phi) + height * np.sin(t) * np.cos(phi)
 
         return np.c_[x, y]

@@ -21,6 +21,6 @@ setup(
     author="Ben Hammel",
     author_email="bdhammel@gmail.com",
     license="MIT",
-    py_modules=['ellipse'],
+    py_modules=["ellipse"],
     install_requires=["numpy"],
 )

@@ -30,8 +30,8 @@ def _make_ellipse(center, width, height, phi, n_points, noise=0.0, seed=0):
     """
     t = np.linspace(0, 1.8 * np.pi, n_points)
 
-    x = (center[0] + width * np.cos(t) * np.cos(phi) - height * np.sin(t) * np.sin(phi))
-    y = (center[1] + width * np.cos(t) * np.sin(phi) + height * np.sin(t) * np.cos(phi))
+    x = center[0] + width * np.cos(t) * np.cos(phi) - height * np.sin(t) * np.sin(phi)
+    y = center[1] + width * np.cos(t) * np.sin(phi) + height * np.sin(t) * np.cos(phi)
     X = np.c_[x, y]
 
     if noise:
@@ -55,6 +55,4 @@ def pytest_collection_modifyitems(config, items):
         return
     for item in items:
         if item.nodeid == "ellipse.py::ellipse.LsqEllipse":
-            item.add_marker(pytest.mark.xfail(
-                reason="numpy>=2.5 returns complex results (home-4gs.1)"
-            ))
+            item.add_marker(pytest.mark.xfail(reason="numpy>=2.5 returns complex results (home-4gs.1)"))
