@@ -80,13 +80,39 @@ jobs:
       - name: Run pre-commit on all files
         run: pre-commit run --all-files --show-diff-on-failure --color=always
 
-  # One stable check name for branch protection. Add new jobs to `needs`.
+  # One stable check name for branch protection. Add new jobs to `needs`: the API check below
+  # fails on any job that has not finished by the time ci-success runs.
   ci-success:
     name: ci-success
     if: always()
     needs: [test, lint]
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
       - name: Fail unless every needed job succeeded
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
+
+      # needs.test.result summarises the whole matrix and has read `success` while matrix legs were
+      # cancelled before any runner picked them up (PR #25), so also check every job's own
+      # conclusion. The endpoint returns the latest attempt of each job, so a re-run that
+      # succeeds clears an earlier cancellation.
+      - name: Fail unless every other job in this run succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" > jobs.json
+          checked=$(jq '[.jobs[] | select(.name != "ci-success")] | length' jobs.json)
+          jq -r '.jobs[] | select(.name != "ci-success" and .conclusion != "success")
+                 | "\(.name): status \(.status), conclusion \(.conclusion // "none")"' jobs.json > not-success.txt
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::The jobs API listed no jobs besides ci-success."
+            exit 1
+          fi
+          if [ -s not-success.txt ]; then
+            echo "::error::$(wc -l < not-success.txt | tr -d ' ') of $checked jobs did not succeed:"
+            cat not-success.txt
+            exit 1
+          fi
+          echo "All $checked other jobs succeeded."
